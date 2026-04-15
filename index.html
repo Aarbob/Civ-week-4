@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Trial of the Average Man</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Cinzel+Decorative:wght@700&family=Crimson+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06080d;--card:#0d0f18;--card-alt:#12141e;--border:#252033;
+  --gold:#c8942a;--gold-light:#e8c06a;--gold-dim:#7a5a20;
+  --text:#ddd0b8;--text-dim:#887870;
+  --red:#d44040;--blue:#4488cc;--purple:#9944dd;
+}
+body{
+  font-family:'Crimson Text',Georgia,serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+canvas#stars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+#app{
+  position:relative;z-index:1;
+  width:min(780px,96vw);max-height:98vh;
+  display:flex;flex-direction:column;
+  border:1px solid var(--gold-dim);
+  box-shadow:0 0 60px #00000088, 0 0 0 1px #ffffff06 inset;
+}
+
+/* ── HEADER ─────────────────────────────────────────── */
+#header{
+  text-align:center;padding:18px 24px 12px;
+  background:linear-gradient(160deg,#0c0a1a,var(--card));
+  border-bottom:1px solid var(--gold-dim);
+  position:relative;
+}
+#header::before{
+  content:'✦  COURT OF SCIENTIFIC INQUIRY  ·  PARIS, 1835  ✦';
+  display:block;font-family:'Cinzel',serif;font-size:8px;letter-spacing:3px;
+  color:var(--gold-dim);margin-bottom:10px;
+}
+h1.title{
+  font-family:'Cinzel Decorative',serif;font-size:clamp(15px,2.8vw,21px);
+  color:var(--gold-light);letter-spacing:1px;line-height:1.35;
+}
+#scales-wrap{display:flex;justify-content:center;margin:10px 0 6px}
+#phase-label{
+  font-family:'Cinzel',serif;font-size:9px;letter-spacing:2.5px;
+  color:var(--gold);transition:color 0.6s;margin-top:2px;
+}
+
+/* ── MAIN PANEL ─────────────────────────────────────── */
+#main{
+  background:var(--card);border-bottom:none;
+  padding:22px 26px 18px;
+  overflow-y:auto;flex:1;max-height:calc(56vh);
+  display:flex;flex-direction:column;gap:12px;
+  transition:background 0.8s;
+}
+#main::-webkit-scrollbar{width:3px}
+#main::-webkit-scrollbar-thumb{background:var(--gold-dim)}
+
+.speaker-block{
+  display:flex;align-items:center;gap:12px;
+  border-bottom:1px solid var(--border);padding-bottom:10px;
+}
+.portrait{font-size:24px;line-height:1;flex-shrink:0}
+.speaker-name{
+  font-family:'Cinzel',serif;font-size:12px;letter-spacing:1.5px;
+  color:var(--gold);text-transform:uppercase;
+}
+.speaker-role{font-style:italic;font-size:13px;color:var(--text-dim);margin-top:1px}
+#testimony{font-size:clamp(14px,1.9vw,16px);line-height:1.8;white-space:pre-wrap}
+
+/* ── CHOICES ─────────────────────────────────────────── */
+#choices-footer{
+  background:var(--card-alt);border-top:1px solid var(--gold-dim);
+  padding:14px 22px 16px;flex-shrink:0;
+}
+#choices-label{
+  font-family:'Cinzel',serif;font-size:8px;letter-spacing:2px;
+  color:var(--gold-dim);margin-bottom:10px;text-transform:uppercase;
+}
+#choices{display:flex;flex-direction:column;gap:7px}
+.choice-btn{
+  background:none;border:1px solid var(--border);color:var(--text);
+  padding:9px 15px;font-family:'Crimson Text',serif;font-size:15px;
+  text-align:left;cursor:pointer;border-radius:2px;
+  transition:border-color .2s, color .2s, background .2s;line-height:1.4;
+}
+.choice-btn:hover{
+  border-color:var(--gold);color:var(--gold-light);background:#ffffff07;
+}
+.choice-btn.single{
+  text-align:center;font-family:'Cinzel',serif;font-size:11px;
+  letter-spacing:2px;color:var(--gold);border-color:var(--gold-dim);padding:12px;
+}
+.choice-btn.single:hover{background:var(--gold-dim);color:var(--text)}
+
+/* ── FLAVOR POPUP ────────────────────────────────────── */
+#flavor-pop{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+  background:#0b0d18f0;border:1px solid var(--gold);
+  padding:11px 20px;font-style:italic;font-size:14px;color:var(--gold-light);
+  max-width:min(500px,90vw);text-align:center;z-index:20;
+  opacity:0;transition:opacity .4s;pointer-events:none;border-radius:2px;
+  line-height:1.5;
+}
+#flavor-pop.show{opacity:1}
+
+/* ── STAT BARS ───────────────────────────────────────── */
+#stats-bar{
+  background:#090b13;border-top:1px solid var(--gold-dim);
+  padding:10px 22px 12px;display:flex;gap:18px;flex-shrink:0;
+}
+.stat-track{flex:1}
+.stat-name{font-family:'Cinzel',serif;font-size:8px;letter-spacing:1.5px;color:var(--text-dim);margin-bottom:5px}
+.stat-bar-bg{height:3px;background:#1a1a2a;border-radius:1px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:1px;transition:width .7s ease;width:0%}
+#fill-order{background:var(--red)}
+#fill-freewill{background:var(--blue)}
+#fill-chance{background:var(--purple)}
+.stat-value{font-family:'Cinzel',serif;font-size:10px;color:var(--text-dim);margin-top:3px}
+
+/* ── DECISION LOG ────────────────────────────────────── */
+#decision-log{
+  display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;
+  border-top:1px solid var(--border);padding-top:10px;
+  min-height:0;
+}
+#decision-log:empty{display:none}
+.dchip{
+  font-family:'Cinzel',serif;font-size:8px;padding:2px 6px;
+  border-radius:1px;border:1px solid;letter-spacing:.5px;opacity:.65;
+}
+.dchip-order{color:var(--red);border-color:var(--red)}
+.dchip-freewill{color:var(--blue);border-color:var(--blue)}
+.dchip-chance{color:var(--purple);border-color:var(--purple)}
+.dchip-neutral{color:var(--text-dim);border-color:var(--border)}
+
+/* ── VERDICT ─────────────────────────────────────────── */
+.verdict-ruling{
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(22px,4vw,32px);display:block;
+  text-align:center;margin-bottom:8px;
+}
+.verdict-sub{
+  font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;
+  text-align:center;opacity:.8;margin-bottom:16px;
+}
+.verdict-detail{font-style:italic;text-align:center;font-size:15px;line-height:1.8;margin-bottom:16px}
+.verdict-analysis{font-size:14px;line-height:1.8;color:var(--text-dim);text-align:center}
+
+/* ── ANIMATION ───────────────────────────────────────── */
+.fade-in{animation:fadeIn .55s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app">
+  <div id="header">
+    <h1 class="title">THE TRIAL OF THE<br>AVERAGE MAN</h1>
+    <div id="scales-wrap">
+      <svg id="scales-svg" width="200" height="78" viewBox="0 0 200 78">
+        <line x1="100" y1="68" x2="100" y2="30" stroke="#7a5510" stroke-width="2"/>
+        <g id="beam-group">
+          <line x1="30" y1="30" x2="170" y2="30" stroke="#c8942a" stroke-width="2"/>
+          <line id="lchain" x1="30" y1="30" x2="30" y2="54" stroke="#c8942a" stroke-width="1.5"/>
+          <ellipse cx="30" cy="59" rx="20" ry="5" fill="none" stroke="#c8942a" stroke-width="1.5"/>
+          <line id="rchain" x1="170" y1="30" x2="170" y2="54" stroke="#c8942a" stroke-width="1.5"/>
+          <ellipse cx="170" cy="59" rx="20" ry="5" fill="none" stroke="#c8942a" stroke-width="1.5"/>
+        </g>
+        <circle cx="100" cy="30" r="3.5" fill="#c8942a"/>
+        <line x1="78" y1="68" x2="122" y2="68" stroke="#7a5510" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <div id="phase-label">Awaiting Commencement</div>
+  </div>
+
+  <div id="main">
+    <div id="speaker-area"></div>
+    <div id="testimony"></div>
+    <div id="decision-log"></div>
+  </div>
+
+  <div id="choices-footer">
+    <div id="choices-label">THE COURT'S RULING</div>
+    <div id="choices"></div>
+  </div>
+
+  <div id="stats-bar">
+    <div class="stat-track">
+      <div class="stat-name">Social Order</div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="fill-order"></div></div>
+      <div class="stat-value" id="val-order">0.0</div>
+    </div>
+    <div class="stat-track">
+      <div class="stat-name">Free Will</div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="fill-freewill"></div></div>
+      <div class="stat-value" id="val-freewill">0.0</div>
+    </div>
+    <div class="stat-track">
+      <div class="stat-name">Uncertainty</div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="fill-chance"></div></div>
+      <div class="stat-value" id="val-chance">0.0</div>
+    </div>
+  </div>
+</div>
+<div id="flavor-pop"></div>
+
+<script>
+/* ── STARFIELD ─────────────────────────────────────────────── */
+const cvs=document.getElementById('stars'),cx=cvs.getContext('2d');
+let stars=[];
+function initStars(){
+  cvs.width=innerWidth;cvs.height=innerHeight;
+  stars=Array.from({length:200},()=>({
+    x:Math.random()*cvs.width,y:Math.random()*cvs.height,
+    r:Math.random()*1.5+.15,a:Math.random(),
+    da:(Math.random()-.5)*.009
+  }));
+}
+function drawStars(){
+  cx.clearRect(0,0,cvs.width,cvs.height);
+  stars.forEach(s=>{
+    s.a=Math.max(.04,Math.min(1,s.a+s.da));
+    if(s.a<=.04||s.a>=1)s.da*=-1;
+    cx.beginPath();cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    cx.fillStyle=`rgba(255,248,215,${s.a})`;cx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+initStars();drawStars();
+window.addEventListener('resize',initStars);
+
+/* ── STATE ─────────────────────────────────────────────────── */
+let G={socialOrder:0,freeWill:0,chance:0,step:0};
+const MAX=12;
+
+const PHASE_COLORS={
+  opening:'#c8942a',prosecution:'#bb3535',
+  defense:'#3377bb',epistemology:'#8833bb',verdict:'#e8c06a'
+};
+const PHASE_LABELS={
+  opening:'— Opening —',prosecution:'— Prosecution —',
+  defense:'— Defense —',epistemology:'— Epistemological Testimony —',
+  verdict:'— Deliberation & Verdict —'
+};
+
+/* ── SCENES ────────────────────────────────────────────────── */
+const SCENES=[
+{id:0,phase:'opening',portrait:'🌌',text:
+`Paris, 1835. A new science has crept from the observatories of Europe into the halls of government.
+
+For centuries, astronomers combined imperfect observations across continents to map the heavens. They discovered something extraordinary: human measurement error follows mathematical law. Repeated measurements cluster around a true value in a precise bell-shaped curve — the "law of errors."
+
+Adolphe Quetelet, Belgian astronomer and self-styled "Social Physicist," has carried this logic into the study of mankind. He has compiled the statistics of crime, suicide, and marriage across all of Europe. Year after year — the same number of murders. The same proportion of suicides. The same ratios by age, sex, season.
+
+He has invented the Average Man — the statistical center of humanity — and proclaimed him nature's true form. He is the ideal toward which all variation is mere error.
+
+But the Average Man carries a dangerous implication. If human behavior obeys statistical law as reliably as the planets obey gravity, what becomes of free will? If France will produce exactly 8,000 murderers this year as surely as it produces wheat — is any murderer truly guilty?
+
+You are the Judge. The Average Man stands accused. His crime: the theft of free will.`,
+choices:[{text:'⚖️  Call the Court to Order',next:1}]
+},
+
+{id:1,phase:'prosecution',speaker:'COURT CLERK',role:'Officer of the Court of Scientific Inquiry',portrait:'📜',text:
+`"All rise for the Court of Scientific Inquiry, the Honorable Judge presiding.
+
+The case before us: SOCIETY v. THE AVERAGE MAN.
+
+Count the First — That by reducing human souls to statistical aggregates, the defendant has made free will a comfortable fiction.
+
+Count the Second — That by revealing 'social laws' governing crime, suicide, and marriage with the precision of astronomy, the defendant has rendered criminals mere instruments of statistical necessity — stripping them of culpability, and making justice incoherent.
+
+Count the Third — That a society reducible to equations may be simulated, predicted, and managed. The Average Man opens the door to governance by calculation — and the extinction of human particularity.
+
+How does the court acknowledge these charges?"`,
+choices:[
+{text:'The charges are grave. This court will weigh each argument with the utmost rigor.',next:2,effect:null,
+flavor:'The gallery nods approvingly. A cautious judge. The philosophers in the rear settle into their seats.'},
+{text:'Statistics cannot imprison the soul. These charges seem philosophical theater.',next:2,effect:{freeWill:.5},
+flavor:'The defense table brightens. But the prosecutor narrows his eyes and prepares his opening gambit.'},
+{text:'A science that predicts human behavior... perhaps civilization needs exactly this.',next:2,effect:{socialOrder:.5},
+flavor:'A murmur ripples through the gallery. The prosecution nods. The Romantic poets in the back row shift uncomfortably.'}
+]},
+
+{id:2,phase:'prosecution',speaker:'ADOLPHE QUETELET',role:'Astronomer · Social Physicist · Creator of the Average Man',portrait:'🔭',text:
+`"Your Honor. I am an astronomer who turned his telescope on mankind.
+
+Consider the method of the observatory: astronomers at Greenwich and Uraniborg make repeated imperfect observations of the same star. Combined, these measurements converge upon truth — the errors cancel, the average emerges as the gold standard of scientific knowledge.
+
+I have applied this method to man. I have gathered statistics of birth and death, crime and marriage, across France, Belgium, Britain. Year after year — 8,000 murders. The same proportion of suicides. The same ratios by age, sex, season. More regular than crop yields. More reliable than the weather.
+
+The Average Man is not my invention — he is nature's template. Society, like the solar system, obeys discoverable laws. I am only the astronomer who found them.
+
+And those laws tell us: a given number of crimes each year is as certain as sunrise.
+
+I ask the court: if human behavior is this regular, this predictable, this lawful — can we continue to speak of individual free will as the true cause of crime?"`,
+choices:[
+{text:'Accept: Such statistical regularity reveals genuine social law operating above individual will.',next:3,effect:{socialOrder:1.5},
+flavor:'The gallery of civil servants leans forward. If Quetelet is right, government is not politics — it is engineering. Society is a machine, and the levers may be found.'},
+{text:'Challenge: The sum of many free individual choices can still produce stable aggregate patterns.',next:3,effect:{freeWill:1},
+flavor:'Quetelet frowns. The defense brightens. A million coin flips are statistically predictable — yet each flip remains individually free. The pattern need not constrain the particular.'},
+{text:'Probe: You describe patterns. But have you actually established their causes?',next:3,effect:{chance:.5,freeWill:.5},
+flavor:'Quetelet hesitates. Description is not explanation. The regularities are real — but "social law" may be an overclaim. Pattern without mechanism is not yet physics.'}
+]},
+
+{id:3,phase:'prosecution',speaker:'HENRY THOMAS BUCKLE',role:'Historian · Author of History of Civilization in England',portrait:'📚',text:
+`"Your Honor, I am a historian. I will draw the implication Quetelet leaves tactfully unstated.
+
+I have studied the moral statistics of Europe for twenty years. Here is what I found: the annual count of suicides in France is more stable than the price of wheat. Year after year — the same total. The same distribution of methods. The same pattern by age, class, and season.
+
+More regular than the decisions of parliaments. More regular than the outcomes of battles.
+
+The conclusion is one I have not taken lightly, for its implications are radical: what we call 'moral acts' — the most intimate expressions of human will — are in fact determined by prior causes. Climate. Economic conditions. Education. The social environment produces its criminals with the same reliability as a chemical reaction produces its products.
+
+The individual who murders is the instrument, not the author, of forces larger than himself.
+
+I do not say this to excuse him. I say it because it is what the numbers demand.
+
+Free will, Your Honor, is the story we tell ourselves about acts whose true causes we cannot yet see."`,
+choices:[
+{text:'Accept: If behavior is statistically necessitated, individual moral responsibility is illusory.',next:4,effect:{socialOrder:2},
+flavor:'Cold logic settles over the room. If Buckle is right, every prison is built on a philosophical error. Punishment cannot be just if perpetrators are society\'s instruments — not its authors.'},
+{text:'Challenge: Predictability in aggregate is not the same as determination in each instance.',next:4,effect:{freeWill:1.5},
+flavor:'The defense exhales. A roulette wheel is predictable on average — yet each spin is undetermined. The pattern does not imprison the individual case.'},
+{text:'Probe: Are you prepared to follow this logic to its conclusion — abolish punishment altogether?',next:4,effect:{freeWill:.5,chance:.5},
+flavor:'Buckle shifts uncomfortably. He has not followed his own argument to its end. The criminologists in the front row exchange glances. This is where science becomes revolution.'}
+]},
+
+{id:4,phase:'prosecution',speaker:'PROSECUTOR',role:'Advocate for Statistical Necessity',portrait:'⚔️',text:
+`"Your Honor. The prosecution rests.
+
+We have established: the same mathematical laws that govern errors of astronomical observation govern the moral acts of human beings. This is not conjecture — it is decades of compiled data from the sovereign states of Europe.
+
+If murder rates are stable, it is because murder has causes — social, environmental, economic — that manifest with mathematical regularity, regardless of which particular individual discharges the act.
+
+The defense will tell you that individual variation proves freedom. We say: variation is itself lawful. The bell curve governs deviation as surely as it governs the mean. The exceptional criminal is merely an outlier — predicted and accounted for by the theory.
+
+I ask the court to hold the defense to the same evidentiary standard. Numbers. Not sentiment. Not metaphysics."`,
+choices:[{text:'The defense may proceed.',next:5,effect:null}]},
+
+{id:5,phase:'defense',speaker:'CLAUDE BERNARD',role:'Physician · Physiologist · Father of Experimental Medicine',portrait:'🩺',text:
+`"I speak from the laboratory and the bedside — not from tables of aggregate data.
+
+I have studied individual organisms for thirty years. I can tell you: no two livers metabolize at exactly the same rate. No two hearts respond identically to the same drug. The Average Man does not exist as a patient. I cannot treat him, cannot operate on him, cannot prescribe for him. Only individuals exist.
+
+More critically: statistical averaging destroys precisely the information a physician needs. Mix the results of the sick and the healthy, and your average tells you nothing about either. A new drug that helps half and harms half appears, in the aggregate, to do nothing.
+
+This is not merely a physician's complaint. It is an epistemological objection. The Average Man is a useful abstraction for certain administrative purposes. But as a scientific object — as the basis for a law of human nature — he is a ghost.
+
+You cannot build a science of the person upon the average. The person is precisely the remainder left over after you have averaged."`,
+choices:[
+{text:'Accept: Averaging destroys individual variation — the very thing that matters for judgment.',next:6,effect:{freeWill:1.5},
+flavor:'The defense nods vigorously. To Bernard, statistical reduction is epistemic violence against the particular. Justice — like medicine — must attend to individuals, not their statistical shadows.'},
+{text:'Challenge: Averages serve policy even when they fail at the bedside.',next:6,effect:{socialOrder:.5},
+flavor:'Bernard concedes reluctantly. Perhaps the Average Man serves legislators even as he fails physicians. But the court must ask: which court are we in? Policy court — or justice court?'},
+{text:'Probe: Is individual variation itself lawful at a finer scale, or genuinely random?',next:6,effect:{chance:1.5},
+flavor:'Bernard pauses — a long pause. The right question. If variation follows its own finer-grained laws, the Average Man is merely a coarse approximation. But if variation is genuinely random... that is a different world entirely.'}
+]},
+
+{id:6,phase:'defense',speaker:'FRANCIS GALTON',role:'Statistician · Polymath · Uneasy Witness for the Defense',portrait:'📐',text:
+`"I testify for the defense — though my appearance here may seem paradoxical.
+
+I have extended Quetelet's statistical methods further than any living practitioner. I know these tools intimately. And I can tell the court: Quetelet made a fundamental conceptual error.
+
+He celebrated the Average Man as nature's ideal — the peak of the bell curve, the model toward which all variation merely aspires. I say: the average is not the goal. Variation is the signal. It was deviation from the mean — the exceptional individual — that gave us Newton, Shakespeare, and Napoleon. The average man gave us nothing worth noting.
+
+I have also discovered regression to the mean: exceptional parents produce more average children; exceptional children arise from more average parents. The bell curve is a gravitational attractor — a tendency, not a destiny. Individuals escape it constantly. History is the record of those escapes.
+
+The Average Man is mathematically real. But he is not fate.
+
+...I will not address certain further implications of my other work. That is not why I have been called here."`,
+choices:[
+{text:'Accept: Individual variation is the engine of history — averages are statistical residue, not destiny.',next:7,effect:{freeWill:1.5},
+flavor:'Statistics has turned against Quetelet\'s own framework. The Average Man describes where we have been — not where any person must go. The bell curve is a map, not a cage.'},
+{text:'Challenge: Variation described statistically is still variation within a determined system.',next:7,effect:{chance:1},
+flavor:'A precise cut. Galton shows average is not destiny — but does statistical variation mean freedom, or merely a finer-grained determinism? The question deepens rather than resolves.'},
+{text:'Probe: If exceptional capacity is itself inherited, is the exceptional individual truly freer than the average one?',next:7,effect:{socialOrder:.5},
+flavor:'Galton shifts. This is the shadow of his other work. If genius is heritable, is the genius free? The defense has scored a point, but has opened a trap. The gallery watches carefully.'}
+]},
+
+{id:7,phase:'epistemology',speaker:'COUNSEL FOR THE COURT',role:'Amicus Curiae — Friend of Inquiry',portrait:'🌌',text:
+`"Your Honor, the formal advocacy phase is complete. But the deepest arguments remain unresolved.
+
+The prosecution showed statistical regularity. The defense showed individual variation. Both sides wielded numbers. Neither side resolved the underlying philosophical question: what does a statistical law actually mean?
+
+Is a statistical law — like Newton's law of gravity — a description of iron necessity in the world? Or is it an expression of the limits of our knowledge? Or is chance itself a fundamental feature of reality, beyond any law?
+
+Two final witnesses will address this question directly. They speak not as advocates but as natural philosophers.
+
+James Clerk Maxwell will speak on statistics and physical science — what the kinetic theory of gases reveals about what statistical laws actually are.
+
+Charles Sanders Peirce will speak on the nature of chance itself — whether it is a name for ignorance or a real feature of the cosmos.
+
+Their answers may transform the verdict entirely."`,
+choices:[{text:'Proceed. The court will hear the philosophers of chance.',next:8,effect:null}]},
+
+{id:8,phase:'epistemology',speaker:'JAMES CLERK MAXWELL',role:'Physicist · Author of the Kinetic Theory of Gases',portrait:'⚡',text:
+`"Your Honor. I am a physicist who uses statistics — so I can speak to what statistics actually is.
+
+When I describe the average velocity of gas molecules, I am not stating a law that governs any individual molecule. I am describing our ignorance of each molecule's individual state. A cubic centimeter of air contains trillions of molecules. We cannot track each one. So we average. The statistical distribution is the best approximation available to creatures of limited knowledge.
+
+The statistical law does not cause molecules to behave. It reflects the limits of what we can know.
+
+Now apply this to man. When Quetelet finds that France produces 8,000 murders annually, he has found a pattern in aggregate data — real and important. He has not found a force compelling any particular individual to murder. He has found that we lack the science to predict which individuals will act.
+
+Statistics is, at bottom, the science of ignorance. The Average Man is the shadow cast by the limits of human knowledge — not a cage around human freedom.
+
+A shadow is real. It tells you something genuine about the object that casts it. But a shadow is not the object."`,
+choices:[
+{text:'Accept: Statistical law describes epistemic limits — our ignorance, not nature\'s necessity.',next:9,effect:{chance:2,freeWill:.5},
+flavor:'A crucial distinction falls on the room. If Maxwell is right, Quetelet\'s regularity means only that we cannot predict which individual will act — not that the individual has no choice. The Average Man is our limitation, not humanity\'s fate.'},
+{text:'Challenge: Epistemic ignorance of causes does not mean those causes don\'t exist.',next:9,effect:{socialOrder:1},
+flavor:'Maxwell nods. The determinist\'s reply: the causes exist even when unseen. The molecule is determined by prior states even if we cannot access them. Ignorance is not freedom — it is merely blindness.'},
+{text:'Probe: If statistics is ignorance, why do social patterns persist so stubbornly across centuries?',next:9,effect:{chance:1},
+flavor:'Maxwell smiles. Because human beings inhabit similar environments, face similar constraints, operate under similar pressures. Pattern without metaphysical law. Regularity without iron necessity. Sameness of condition, not loss of will.'}
+]},
+
+{id:9,phase:'epistemology',speaker:'CHARLES SANDERS PEIRCE',role:'Philosopher · Logician · Father of Pragmatism',portrait:'🎲',text:
+`"Your Honor, I go further than Maxwell.
+
+He says statistics reflects our ignorance of underlying deterministic causes. I say: those deterministic causes do not exist. Chance is real.
+
+The universe is not a clockwork wound at the first moment and running to its inevitable conclusion. Genuine novelty enters at each instant. Spontaneity is not a name for ignorance — it is a feature of the cosmos itself. The future is genuinely, objectively open.
+
+This matters enormously for the trial. If chance is real, then the individual is not merely unknown-but-determined. He stands before multiple genuinely possible futures. Something in him — call it will, deliberation, character formed by a thousand past choices — participates in selecting among them.
+
+And here is the point the prosecution cannot evade: a purely deterministic universe has no room for guilt, no room for praise, no room for justice. If everything that happens was fixed at the first moment of time, then this court is an elaborate pantomime — judge, jury, and condemned alike playing roles assigned before the first star formed.
+
+Either chance is real — in which case the future is open, freedom is possible, and justice makes sense — or it is not, and we are all clockwork playing at gravity."`,
+choices:[
+{text:'Accept: Real chance is the necessary foundation of real freedom — and real culpability.',next:10,effect:{chance:2,freeWill:1},
+flavor:'The courtroom stills. The most consequential position yet. If Peirce is right, statistical laws are real tendencies in a probabilistic universe — not iron fates. A criminal can be genuinely guilty in a law-governed cosmos, because those laws are probabilistic, not necessitarian.'},
+{text:'Challenge: Randomness alone is not will. How does chance become freedom?',next:10,effect:{chance:.5,socialOrder:.5},
+flavor:'Peirce nods seriously. A fair challenge. He does not claim randomness is will. He claims genuine openness is freedom\'s prerequisite. Whether deliberation can direct that openness is a further question — perhaps beyond this court\'s jurisdiction.'},
+{text:'Probe: Even if chance is real, does it rescue culpability — or introduce a different kind of moral luck?',next:10,effect:{freeWill:1,chance:1},
+flavor:'Peirce pauses — a long pause. The deepest cut in the trial. Chance opens the door. But something else — habit, character, years of accumulated choices — must walk through it to constitute the kind of freedom that grounds guilt. The room is very still.'}
+]},
+
+{id:10,phase:'epistemology',speaker:'WILHELM LEXIS',role:'Statistician · Technical Critic of Social Physics',portrait:'🔬',text:
+`"A brief technical correction before deliberation, Your Honor.
+
+Quetelet's foundational claim: that social statistics obey the same mathematical law that governs errors of astronomical observation — the law of errors, the bell curve.
+
+If this were true, the variance in social data should equal a precise value predicted by probability theory. I have tested this prediction rigorously, against crime statistics, birth and death rates, and marriage rates across every nation with adequate records.
+
+The result is unambiguous: human social statistics do not conform to Quetelet's expected distribution. Most over-disperse — the variation is too large to have been generated by the process he assumed. Some under-disperse. The structure of human data differs systematically from the structure of astronomical error.
+
+In short: the mathematical foundation of Social Physics is empirically wrong. The analogy Quetelet drew between stellar observation and human behavior was always a metaphor. A powerful and generative metaphor — but he mistook it for a proof.
+
+The patterns he found are real. His theory of why they exist is not."`,
+choices:[
+{text:'Accept: The statistical foundation of social law is empirically defective — the analogy fails.',next:11,effect:{chance:1.5,freeWill:.5},
+flavor:'The prosecution tenses. If Lexis is right, the entire edifice of Social Physics rests on a category error. The bell curve fits stars — it does not fit persons in the way Quetelet claimed. The Average Man\'s mathematical foundation has cracked.'},
+{text:'Challenge: An imperfect model may still capture real regularities in the world.',next:11,effect:{socialOrder:.5},
+flavor:'A moderate ruling. Newtonian mechanics is imprecise and still puts ships in harbor. Social patterns may be genuine tendencies even if their mathematical form is not exactly as Quetelet supposed. The framework may be wrong in detail, not in spirit.'},
+{text:'Probe: What would a properly adequate statistics of human society look like?',next:11,effect:{chance:1},
+flavor:'Lexis brightens. A century of labor, he says. The project is not abandoned — only chastened. A more honest social science: careful about what it claims, clear about what pattern means and what it doesn\'t. Statistics as instrument, not as destiny.'}
+]},
+
+{id:11,phase:'verdict',speaker:'THE AVERAGE MAN',role:'The Accused — Speaking in His Own Defense',portrait:'👤',text:
+`"Your Honor. The accused requests the indulgence of the court.
+
+I did not ask to exist. I was conjured from columns of figures — births and deaths, crimes and marriages, reduced to means and standard deviations by a man who wanted to make society into astronomy.
+
+I have no blood. I have no will. I have no history. No court has ever tried me before because no court has ever needed to — until someone began using me as an alibi.
+
+Those who invoke me to deny human responsibility have misread my testimony. I am a tool of knowledge — a useful summary of aggregate patterns. When I reveal that 8,000 murders occur annually in France, I illuminate a social reality that demands attention: poverty, ignorance, inequality, despair. I do not determine which individual will commit them.
+
+The astronomer who averages observations does not thereby compel the stars. Quetelet, who averages men, does not thereby determine the man.
+
+If you convict me, you convict the method of science itself — the practice of combining observations to find pattern and meaning. If you acquit me, you acquit measurement without endorsing fatalism.
+
+The crimes attributed to me were committed by those who over-read my testimony. I am the shadow cast by many particular men. I have no shadow of my own."`,
+choices:[{text:'⚖️  The testimony is complete. The court will now deliver its verdict.',next:12,effect:null}]},
+
+{id:12,phase:'verdict',verdict:true}
+];
+
+/* ── VERDICT LOGIC ──────────────────────────────────────────── */
+function computeVerdict(){
+  const{socialOrder:O,freeWill:F,chance:C}=G;
+  const total=O+F+C;
+  if(total<.5)return{
+    ruling:'VERDICT WITHHELD',sub:'The court declined to engage.',
+    detail:'Justice requires inquiry. These questions have no innocent observers.',
+    analysis:'You passed through this trial as a ghost. The debate has continued for 190 years without you. It will continue for 190 more.',color:'#887870'
+  };
+  const lead=Math.max(O,F,C);
+  const gap=lead-((total-lead)/2);
+  if(O===lead&&gap>2.5)return{
+    ruling:'GUILTY',sub:'The Average Man is an iron law.',
+    detail:'Statistical necessity governs human behavior. Free will is the story we tell about acts whose causes we cannot yet see.',
+    analysis:`Social Order (${O.toFixed(1)}) dominated. You have followed Quetelet and Buckle to their logical conclusion. The implication: courts must either reconstruct justice on a deterministic foundation, or abandon the concept of guilt. The courtroom will take some time to absorb the implications.`,color:'#cc3535'
+  };
+  if(F===lead&&gap>2.5)return{
+    ruling:'NOT GUILTY',sub:'The individual transcends the average.',
+    detail:'Statistical regularity describes tendencies, not fates. History belongs to variation, not to the mean. The bell curve is a map — not a cage.',
+    analysis:`Free Will (${F.toFixed(1)}) prevailed. Bernard and Galton persuaded the court: the Average Man, however mathematically real, determines no particular person. The murderer might have done otherwise. Justice stands — not on metaphysics alone, but on the undeniable experience of deliberation that precedes every act.`,color:'#3377bb'
+  };
+  if(C===lead&&gap>2.5)return{
+    ruling:'NOT GUILTY',sub:'...by reason of genuine uncertainty.',
+    detail:'The statistical foundations of social determinism are epistemically suspect. What appears as law may be the shadow of our ignorance — and beneath it, real chance.',
+    analysis:`Uncertainty (${C.toFixed(1)}) defined this trial. Maxwell and Peirce persuaded the court: "social law" conflates pattern with necessity, and ignorance with determination. In a probabilistic universe, culpability survives. The Average Man is useful — but he is not fate.`,color:'#8833bb'
+  };
+  if(F+C>O*1.6)return{
+    ruling:'NOT GUILTY',sub:'Freedom and uncertainty united against the Average.',
+    detail:'Individual variation and genuine probability together overwhelm statistical determinism. The man exceeds his mathematics.',
+    analysis:`Freedom (${F.toFixed(1)}) and Uncertainty (${C.toFixed(1)}) combined against Social Order (${O.toFixed(1)}). Whether the individual\'s escape from the average is achieved by will, chance, or both — the escape is real, and the guilt is real.`,color:'#5577bb'
+  };
+  return{
+    ruling:'THE JURY IS HUNG',sub:'A century of inquiry — unresolved.',
+    detail:'The court has reproduced, in miniature, the central tension of the human sciences: the simultaneous reality of social pattern and individual will.',
+    analysis:`Balanced: Order (${O.toFixed(1)}), Freedom (${F.toFixed(1)}), Chance (${C.toFixed(1)}). This is not failure — it is fidelity to genuine difficulty. Social laws are real. Individuals escape them. Chance may be fundamental. None of these propositions destroys the others. The court hangs, as courts of honest inquiry often must.`,color:'#c8942a'
+  };
+}
+
+/* ── UI ─────────────────────────────────────────────────────── */
+function updateStats(){
+  const{socialOrder:O,freeWill:F,chance:C}=G;
+  document.getElementById('fill-order').style.width=Math.min(100,(O/MAX)*100)+'%';
+  document.getElementById('fill-freewill').style.width=Math.min(100,(F/MAX)*100)+'%';
+  document.getElementById('fill-chance').style.width=Math.min(100,(C/MAX)*100)+'%';
+  document.getElementById('val-order').textContent=O.toFixed(1);
+  document.getElementById('val-freewill').textContent=F.toFixed(1);
+  document.getElementById('val-chance').textContent=C.toFixed(1);
+  updateScales();
+}
+function updateScales(){
+  const angle=Math.max(-22,Math.min(22,(G.socialOrder-G.freeWill)*3));
+  document.getElementById('beam-group')
+    .setAttribute('transform',`rotate(${angle},100,30)`);
+}
+function flash(txt){
+  if(!txt)return;
+  const el=document.getElementById('flavor-pop');
+  el.textContent=txt;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3600);
+}
+function chip(text,stat){
+  const log=document.getElementById('decision-log');
+  const c=document.createElement('span');
+  const map={socialOrder:'order',freeWill:'freewill',chance:'chance'};
+  c.className='dchip dchip-'+(map[stat]||'neutral');
+  c.textContent=text.substring(0,28)+(text.length>28?'…':'');
+  log.appendChild(c);
+}
+
+function render(idx){
+  const sc=SCENES[idx];if(!sc)return;
+  const phaseEl=document.getElementById('phase-label');
+  phaseEl.textContent=PHASE_LABELS[sc.phase]||'';
+  phaseEl.style.color=PHASE_COLORS[sc.phase]||'#c8942a';
+  const main=document.getElementById('main');
+  main.classList.remove('fade-in');void main.offsetWidth;main.classList.add('fade-in');
+  main.style.background=
+    sc.phase==='prosecution'?'#0f0a0d':
+    sc.phase==='defense'?'#080e18':
+    sc.phase==='epistemology'?'#0a0818':
+    sc.phase==='verdict'?'#0d0f10':'var(--card)';
+  const sa=document.getElementById('speaker-area');
+  if(sc.speaker){
+    sa.innerHTML=`<div class="speaker-block">
+      <span class="portrait">${sc.portrait||'⚖️'}</span>
+      <div>
+        <div class="speaker-name">${sc.speaker}</div>
+        ${sc.role?`<div class="speaker-role">${sc.role}</div>`:''}
+      </div></div>`;
+  } else {
+    sa.innerHTML=sc.portrait?`<div style="text-align:center;font-size:34px;margin-bottom:10px">${sc.portrait}</div>`:'';
+  }
+  document.getElementById('testimony').textContent=sc.text||'';
+  const cd=document.getElementById('choices');cd.innerHTML='';
+  document.getElementById('choices-label').textContent='THE COURT\'S RULING';
+  if(sc.verdict){renderVerdict();return;}
+  (sc.choices||[]).forEach(ch=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn'+(sc.choices.length===1?' single':'');
+    btn.textContent=ch.text;
+    btn.onclick=()=>{
+      if(ch.effect)for(const[k,v]of Object.entries(ch.effect)){G[k]=(G[k]||0)+v;}
+      if(ch.effect){
+        const dom=Object.entries(ch.effect).sort((a,b)=>b[1]-a[1])[0];
+        if(dom)chip(ch.text,dom[0]);
+      } else chip(ch.text,null);
+      updateStats();flash(ch.flavor);
+      setTimeout(()=>{G.step=ch.next;render(ch.next);},ch.flavor?850:120);
+    };
+    cd.appendChild(btn);
+  });
+  updateStats();
+}
+
+function renderVerdict(){
+  const v=computeVerdict();
+  document.getElementById('speaker-area').innerHTML=
+    `<div style="text-align:center"><div style="font-size:38px;margin-bottom:12px">⚖️</div></div>`;
+  document.getElementById('testimony').innerHTML=`
+    <div>
+      <div class="verdict-ruling" style="color:${v.color}">${v.ruling}</div>
+      <div class="verdict-sub" style="color:${v.color}">${v.sub||''}</div>
+      <div class="verdict-detail">${v.detail}</div>
+      <div class="verdict-analysis">${v.analysis}</div>
+    </div>`;
+  document.getElementById('choices-label').textContent='THE VERDICT IS DELIVERED';
+  document.getElementById('choices').innerHTML=
+    `<button class="choice-btn single" onclick="restart()">↺  Retry the Case — The Argument Remains Open</button>`;
+}
+
+function restart(){
+  G={socialOrder:0,freeWill:0,chance:0,step:0};
+  document.getElementById('decision-log').innerHTML='';
+  updateStats();render(0);
+}
+render(0);
+</script>
+</body>
+</html>
